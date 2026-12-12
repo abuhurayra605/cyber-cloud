@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER.CLOUD // OS</title>
+    <style>
+        @import url('https://googleapis.com');
+        * { box-sizing: border-box; font-family: 'JetBrains Mono', monospace; }
+        body {
+            background-color: #05080f;
+            color: #00f0ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+        .terminal-box {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(10, 16, 28, 0.95);
+            border: 1px solid #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+            padding: 25px;
+            border-radius: 4px;
+        }
+        .header { font-size: 12px; color: #00a8b5; margin-bottom: 15px; border-bottom: 1px dashed #005f6b; padding-bottom: 10px; }
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+        h1 { font-size: 22px; margin: 0 0 5px 0; text-shadow: 0 0 8px #00f0ff; }
+        .sub { font-size: 11px; color: #64748b; margin-bottom: 20px; }
+        label { display: block; font-size: 12px; margin-bottom: 5px; color: #38bdf8; }
+        input[type="text"], input[type="password"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: #02040a;
+            border: 1px solid #005f6b;
+            color: #00f0ff;
+            outline: none;
+        }
+        input:focus { border-color: #00f0ff; box-shadow: 0 0 8px rgba(0, 240, 255, 0.4); }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid #00f0ff;
+            color: #00f0ff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover { background: #00f0ff; color: #05080f; }
+        .hidden { display: none; }
+        #msg { font-size: 12px; margin-top: 10px; color: #ff3b5c; }
+        .file-list { margin-top: 20px; border-top: 1px dashed #005f6b; padding-top: 15px; }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #02040a;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border: 1px solid #0f2942;
+            font-size: 12px;
+        }
+        .file-item a { color: #00ff88; text-decoration: none; border: 1px solid #00ff88; padding: 2px 6px; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="terminal-box">
+    <div class="header">SYS.ONLINE // v2.4.1 // CYBER-CLOUD-OS <span class="blink">█</span></div>
+
+    <!-- LOGIN SECTION -->
+    <div id="login-section">
+        <h1>CYBER.CLOUD</h1>
+        <div class="sub">SECURE_CHANNEL :: CUSTOM PYTHON API</div>
+        <label>// USER_IDENTIFIER</label>
+        <input type="text" id="username" placeholder="boss@cyber.cloud">
+        <label>// PASSPHRASE</label>
+        <input type="password" id="password" placeholder="••••••••">
+        <button onclick="executeLogin()">[ EXECUTE_LOGIN ]</button>
+        <div id="msg"></div>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard-section" class="hidden">
+        <h1>STORAGE_VAULT</h1>
+        <div class="sub">STATUS: AUTHENTICATED // NODE: ACTIVE</div>
+        <label>// SELECT_PAYLOAD_TO_UPLOAD</label>
+        <input type="file" id="fileInput">
+        <button onclick="uploadFile()">[ UPLOAD_TO_CLOUD ]</button>
+        <div id="upload-status" style="font-size:12px; margin-top:10px; color:#00ff88;"></div>
+
+        <div class="file-list">
+            <label>// STORED_FILES</label>
+            <div id="files-container"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function executeLogin() {
+        const formData = new FormData();
+        formData.append("username", document.getElementById("username").value);
+        formData.append("password", document.getElementById("password").value);
+
+        const res = await fetch("/api/login", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (res.ok) {
+            document.getElementById("login-section").classList.add("hidden");
+            document.getElementById("dashboard-section").classList.remove("hidden");
+            loadFiles();
+        } else {
+            document.getElementById("msg").innerText = ">> " + data.detail;
+        }
+    }
+
+    async function uploadFile() {
+        const fileInput = document.getElementById("fileInput");
+        if (!fileInput.files.length) return;
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        document.getElementById("upload-status").innerText = ">> UPLOADING...";
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        if (res.ok) {
+            document.getElementById("upload-status").innerText = ">> UPLOAD_COMPLETE";
+            fileInput.value = "";
+            loadFiles();
+        }
+    }
+
+    async function loadFiles() {
+        const res = await fetch("/api/files");
+        const data = await res.json();
+        const container = document.getElementById("files-container");
+        container.innerHTML = data.files.length ? "" : "<div style='font-size:12px;color:#64748b;'>NO_FILES_FOUND</div>";
+        data.files.forEach(file => {
+            container.innerHTML += `
+                <div class="file-item">
+                    <span>${file}</span>
+                    <a href="/api/download/${file}" download>[ GET ]</a>
+                </div>`;
+        });
+    }
+</script>
+</body>
+</html>
